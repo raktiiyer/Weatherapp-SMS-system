@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Weather App</title>
+    <style>
+      body {
+        background-color: rgb(197, 232, 214);
+      }
+
+      h1 {
+        text-align: center;
+        font-family: "Garamond", serif;
+      }
+
+      img {
+        width: 600px;
+        border-radius: 250px;
+        display: block;
+        margin: 0 auto;
+      }
+
+      form {
+        background-color: rgb(175, 232, 202);
+        border: 2px solid black;
+        padding: 20px;
+        width: 300px;
+        border-radius: 10px;
+        margin: 20px auto;
+        text-align: left;
+        font-family: "Garamond", serif;
+      }
+
+      input[type="text"],
+      input[type="tel"],
+      input[type="time"] {
+        display: block;
+        margin: 0 auto;
+        width: 80%;
+        padding: 8px;
+        font-size: 14px;
+        font-family: "Courier New", monospace;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+
+      input[type="submit"] {
+        display: block;
+        margin: 0 auto;
+        background-color: rgb(122, 217, 255);
+        color: rgb(0, 0, 0);
+        font-size: 20px;
+        padding: 5px 10px;
+        border: 1px solid #000000;
+        border-radius: 5px;
+        cursor: pointer;
+        font-family: "Garamond", serif;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Welcome to the Weather App!</h1>
+
+    <img src="images/weather_photo.webp" alt="Reload page" />
+
+    <form id="weatherForm">
+      Name:
+      <input
+        type="text"
+        id="name"
+        placeholder="Enter your name"
+        required
+      />
+      <br /><br />
+
+      Phone Number:
+      <input
+        type="tel"
+        id="phone"
+        placeholder="123-456-7890"
+        pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
+        required
+      />
+      <br /><br />
+
+      Location:
+      <input
+        type="text"
+        id="city"
+        placeholder="Enter your city"
+        required
+      />
+      <br /><br />
+
+      Wake-Up Time:
+      <input
+        type="time"
+        id="time"
+        required
+      />
+      <br /><br />
+
+      <input
+        type="submit"
+        value="Submit"
+        style="
+          background-color: rgb(122, 217, 255);
+          color: rgb(0, 0, 0);
+          padding: 10px 15px;
+        "
+      />
+    </form>
+
+    <script>
+      async function sendUserData(name, phone, city, time) {
+        const data = { name, phone, city, time };
+
+        try {
+          const response = await fetch("http://127.0.0.1:5000/users", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+          });
+
+          const result = await response.json();
+          console.log("Server response:", result);
+          return result;
+
+        } catch (error) {
+          console.error("Error sending data:", error);
+        }
+      }
+
+      document
+        .getElementById("weatherForm")
+        .addEventListener("submit", function (event) {
+          event.preventDefault();
+
+          const name = document.getElementById("name").value;
+          const phone = document.getElementById("phone").value;
+          const city = document.getElementById("city").value;
+          const time = document.getElementById("time").value;
+
+          sendUserData(name, phone, city, time).then(() => {
+            window.location.href = "confirmation.html";
+          });
+        });
+    </script>
+  </body>
+</html>

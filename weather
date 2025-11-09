@@ -1,0 +1,92 @@
+from flask import Flask, jsonify, request, render_template
+import os, requests
+from twilio.rest import Client
+
+# Make sure to set your Twilio environment variables
+TWILIO_ACCOUNT_SID = os.getenv("AC5fd0259537e74b8a599dccf54b1316d5")
+TWILIO_AUTH_TOKEN = os.getenv("6af0a14ad73319ebda58054ed8c98edb")
+TWILIO_PHONE_NUMBER = os.getenv("925-724-9867")
+
+app = Flask(__name__)
+
+API_KEY = os.getenv("33f21a7f117f4dc1b58194630250811")  # make sure your env variable is set
+if not API_KEY:
+    raise SystemExit("Set WEATHERAPI_KEY environment variable")
+
+users = []
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/users", methods=["POST"])
+def add_user():
+    data = request.get_json()
+    if not data or not all(k in data for k in ("name", "phone", "city", "time")):
+        return jsonify({"error": "Invalid input"}), 400
+
+    users.append(data)
+
+
+    weather_data = get_current_weather_weatherapi(data["city"])
+    print(f"Weather for {data['city']}: {weather_data}")
+
+    return jsonify({"status": "User added", "weather": weather_data})
+
+
+def get_current_weather_weatherapi(city):
+    api_key = "33f21a7f117f4dc1b58194630250811"
+    url = f"http://api.weatherapi.com/v1/current.json?key={api_key}&q={city}"
+    response = requests.get(url)
+
+    if response.status_code == 200:
+        data = response.json()
+    
+    mintemp = data["current"]["mintemp_f"]
+    maxtemp = data["current"]["maxtemp_f"]
+    avgtemp = data["current"]["avgtemp_f"]
+    feelstemp = data["current"]["feelslike_f"]
+    windspeed = data["current"]["wind_mph"]
+    rain = data["current"]["precip_in"]
+    
+
+    return {
+        "mintemp": mintemp, "maxtemp": maxtemp, "avgtemp": avgtemp, "feelstemp" : feelstemp,
+        "windspeed": windspeed, "rain": rain
+    }
+
+def buildmessage(city, name):
+    mydict = get_current_weather_weatherapi(city)
+    str_msg = (
+        f"Good Morning {name}, the weather forecast today looks like it's "
+        f"going to range between {mydict['mintemp']} and {mydict['maxtemp']}, "
+        f"with an average of {mydict['avgtemp']}. The temperature feels like {mydict['feelstemp']}."
+    )
+    isupdated = False
+    if mydict["windspeed"] >= 25:
+        str_msg += " Watch out, it is windy today, remember to bring a coat!"
+        isupdated = True
+    
+    if mydict["rain"] >= 2.5:
+        if not isupdated:
+            str_msg += " Watch out!"
+        str_msg += " It's raining today, so don't forget a coat!"
+    
+    return str_msg
+
+def send_message(city, name, to_phone_number):
+    message_text = buildmessage(city, name)
+    client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+    message = client.messages.create(
+        body=message_text,
+        from_=TWILIO_PHONE_NUMBER,
+        to=to_phone_number
+    )
+    print(f"Message sent to {to_phone_number}: SID {message.sid}")
+
+
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
